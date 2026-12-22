@@ -137,6 +137,11 @@ class SyncStoreRegistry(SyncRegistry):
         self.register_operation('delete', operations.delete_operation)
         
 
+    def associate_with_manager(self, manager):
+        # store_synchronize only propagates changes when self.manager is set.
+        self.manager = manager
+        super().associate_with_manager(manager)
+
     def store_for_class(self, cls):
         store_cls = cls.sync_store_with or cls
         try: store = self.stores_by_class[store_cls]
