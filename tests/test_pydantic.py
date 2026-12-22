@@ -193,6 +193,28 @@ class TestSynchronizableBaseModel:
         assert 'id' in SyncableModel.model_fields
         assert SyncableModel.sync_primary_keys == ('id',)
 
+    def test_optional_model_with_default_factory(self, my_registry):
+        """default_factory fields must not break the optional model, and partial updates must not regenerate them."""
+        class Fac(SynchronizableBaseModel):
+            sync_registry: typing.ClassVar[SyncRegistry] = my_registry
+
+            id: str = Field(default_factory=lambda: "generated")
+            color: str = Field(default='red')
+            tags: list = Field(default_factory=list)
+
+            sync_primary_keys: typing.ClassVar[tuple] = ('id',)
+
+        opt = _get_optional_model(Fac)
+        temp = opt.model_validate({'color': 'blue'})
+        assert temp.id is None
+        assert temp.tags is None
+        obj = Fac.sync_construct({'id': 'abc'})
+        assert obj.tags == []
+        obj.sync_receive_constructed({'id': 'abc', 'color': 'green'})
+        assert obj.id == 'abc'
+        assert obj.color == 'green'
+        assert obj.tags == []
+
     # Tests for design divergences (do not fix the code, just verify the divergences)
 
     def test_optional_model_is_a_class(self, my_registry):
