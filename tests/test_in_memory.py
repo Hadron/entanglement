@@ -87,3 +87,13 @@ def test_filter(filter_layout, loop):
     assert b1 not in b_client_store
     
     
+
+
+def test_store_registry_associates_with_manager(loop):
+    """A SyncStoreRegistry must learn its manager so store_synchronize propagates changes."""
+    from entanglement.memory import SyncStoreRegistry
+    from entanglement.network import SyncManager
+    registry = SyncStoreRegistry()
+    assert registry.manager is None
+    manager = SyncManager(cert=None, port=0, loop=loop, registries=[registry])
+    assert registry.manager is manager
