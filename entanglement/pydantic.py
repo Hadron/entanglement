@@ -19,6 +19,7 @@ will raise a helpful ImportError.
 
 from __future__ import annotations
 
+import copy
 import typing
 import types
 import weakref
@@ -313,8 +314,14 @@ def _get_optional_model(cls):
 
         # Create a new FieldInfo that preserves metadata from the original
         # while making it Optional with default None
-        new_fi = FieldInfo.from_annotated_attribute(optional_annotation, Field(default=None))
-        new_fi = FieldInfo.merge_field_infos(fi, new_fi)
+        # Copy the original FieldInfo and replace its default.  We cannot
+        # merge with Field(default=None) because a field using
+        # default_factory would then carry both default and
+        # default_factory, which Pydantic rejects.
+        new_fi = copy.copy(fi)
+        new_fi.annotation = optional_annotation
+        new_fi.default = None
+        new_fi.default_factory = None
         overrides[name] = (optional_annotation, new_fi)
 
     # Add sync_primary_keys to the overrides with ClassVar annotation
